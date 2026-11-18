@@ -144,13 +144,13 @@ async function caricaDocumenti() {
   } catch (e) { /* senza spie la pagina funziona lo stesso */ }
 }
 const docStato = (sku, tipo) => { const d = DOCS[sku + '|' + tipo]; return d && (d.origine || Object.keys(d.lingue).length) ? d.stato : 'rosso'; };
-const docTot = sku => { const a = docStato(sku, 'istruzioni'), b = docStato(sku, 'ce'); return a === 'rosso' || b === 'rosso' ? 'rosso' : a === 'giallo' || b === 'giallo' ? 'giallo' : 'verde'; };
+const docTot = sku => { const a = docStato(sku, 'istruzioni'), b = docStato(sku, 'ce'); return a === 'rosso' || b === 'rosso' ? 'rosso' : a === 'giallo' || b === 'giallo' ? 'giallo' : a === 'azzurro' || b === 'azzurro' ? 'azzurro' : 'verde'; };
 const docFiles = (sku, tipo) => { const d = DOCS[sku + '|' + tipo]; return d ? Object.entries(d.lingue).filter(([, x]) => x.file_id || x.url) : []; };
 function docCella(sku, tipo) {
   const st = docStato(sku, tipo), d = DOCS[sku + '|' + tipo], nome = tipo === 'ce' ? 'Scheda CE' : 'Istruzioni', n = docFiles(sku, tipo).length;
-  const stato = st === 'rosso' ? 'documento mancante' : st === 'giallo' ? 'da validare' : 'OK (validato)';
+  const stato = st === 'rosso' ? 'documento mancante' : st === 'giallo' ? 'da validare' : st === 'azzurro' ? 'nuovo: da rivedere e approvare' : 'OK (validato)';
   const tip = `${nome}: ${stato}` + (st === 'rosso' ? '' : (n ? '\nClic per scaricare' : '\nFile non ancora caricato') + `\nLingue: ${Object.keys(d.lingue).join(', ') || '—'}`);
-  const val = st === 'giallo' ? `<button class="bsm vbtn" title="Segna come validato (verde)" onclick="validaDoc('${esc(sku)}','${tipo}')">✔</button>`
+  const val = (st === 'giallo' || st === 'azzurro') ? `<button class="bsm vbtn" title="Approva (verde)" onclick="validaDoc('${esc(sku)}','${tipo}')">✔</button>`
     : st === 'verde' ? `<button class="bsm vbtn" title="Riporta a da validare (giallo)" onclick="validaDoc('${esc(sku)}','${tipo}')">↺</button>` : '';
   const up = `<button class="bsm vbtn" title="${st === 'rosso' ? 'Carica ' + (tipo === 'ce' ? 'scheda CE' : 'istruzioni') + ' (PDF o Word) per questo codice' : 'Sostituisci, aggiungi una lingua o rimuovi'}" onclick="menuCarica('${esc(sku)}','${tipo}',this)">⬆</button>`;
   return `<td class="docb"><span class="spia spia-${st}" title="${esc(tip)}" onclick="apriDoc('${esc(sku)}','${tipo}',this)" style="cursor:pointer"></span>${val}${up}</td>`;
@@ -198,7 +198,7 @@ function caricaDocFile(sku, tipo, langFissa) {
 }
 async function validaDoc(sku, tipo) {
   const st = docStato(sku, tipo); if (st === 'rosso') return showMsg('Manca il documento: non si può validare', 'warn');
-  const nuovo = st === 'giallo' ? 'verde' : 'giallo';
+  const nuovo = st === 'giallo' || st === 'azzurro' ? 'verde' : 'giallo';
   if (!confirm(nuovo === 'verde' ? `Segnare come VALIDATO (verde) ${tipo === 'ce' ? 'la scheda CE' : 'le istruzioni'} di ${sku}?` : `Riportare a "da validare" (giallo) ${sku}?`)) return;
   try { await api('documenti', { method: 'POST', body: { sku, tipo, stato: nuovo } }); DOCS[sku + '|' + tipo].stato = nuovo; renderProd(); showMsg(nuovo === 'verde' ? 'Documento validato' : 'Riportato a da validare'); }
   catch (e) { fail(e); }
@@ -777,8 +777,8 @@ function renderProd() {
   const q = norm($('pq').value).trim(), cat = $('pcat').value;
   const fd = $('pdoc').value;
   const rows = PRODS.filter(p => (!cat || p.categoria === cat) && (!q || p._n.includes(q)) && (!fd || docTot(p.sku) === fd));
-  const cnt = { verde: 0, giallo: 0, rosso: 0 }; PRODS.forEach(p => cnt[docTot(p.sku)]++);
-  $('prod-doc').innerHTML = `<span class="spia spia-verde"></span> ${cnt.verde} &nbsp;<span class="spia spia-giallo"></span> ${cnt.giallo} &nbsp;<span class="spia spia-rosso"></span> ${cnt.rosso}`;
+  const cnt = { verde: 0, azzurro: 0, giallo: 0, rosso: 0 }; PRODS.forEach(p => cnt[docTot(p.sku)]++);
+  $('prod-doc').innerHTML = `<span class="spia spia-verde"></span> ${cnt.verde} &nbsp;<span class="spia spia-azzurro"></span> ${cnt.azzurro} &nbsp;<span class="spia spia-giallo"></span> ${cnt.giallo} &nbsp;<span class="spia spia-rosso"></span> ${cnt.rosso}`;
   $('prod-cnt').textContent = `(${rows.length}${rows.length !== PRODS.length ? ' di ' + PRODS.length : ''})`;
   $('prod-body').innerHTML = rows.slice(0, LIM).map(p => `<tr>
     <td>${p.foto_url ? `<img src="${esc(p.foto_url)}" style="width:36px;height:36px;object-fit:cover;border-radius:4px;border:1px solid #eee" loading="lazy" onerror="this.style.display='none'">` : '<span style="color:#ddd">—</span>'}</td>

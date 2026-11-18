@@ -203,7 +203,7 @@
   </div>
   <div class="fbar"><input id="pq" placeholder="Cerca per codice, nome o categoria…" oninput="renderProd()">
     <select id="pcat" onchange="renderProd()"></select>
-    <select id="pdoc" onchange="renderProd()" title="Stato documenti"><option value="">Documenti: tutti</option><option value="rosso">🔴 Manca un documento</option><option value="giallo">🟡 Da validare</option><option value="verde">🟢 Tutto OK</option></select>
+    <select id="pdoc" onchange="renderProd()" title="Stato documenti"><option value="">Documenti: tutti</option><option value="rosso">🔴 Manca un documento</option><option value="azzurro">🔵 Nuovi da approvare</option><option value="giallo">🟡 Da validare</option><option value="verde">🟢 Tutto OK</option></select>
     <span id="prod-doc" style="font-size:12px;color:#666;align-self:center"></span></div>
   <div class="card" style="padding:0;overflow:hidden">
     <div style="overflow-x:auto"><table class="tbl">
@@ -261,6 +261,6 @@
 </div>
 
 <script src="config.js"></script>
-<script src="js/app.js?v=20261110c"></script>
+<script src="js/app.js?v=20261118a"></script>
 </body>
 </html>

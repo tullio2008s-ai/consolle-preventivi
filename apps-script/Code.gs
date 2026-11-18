@@ -296,8 +296,8 @@ function rProdotti_(m, q, body) {
 }
 
 // ═══════════════ DOCUMENTI (istruzioni / scheda CE per prodotto) ═══════════════
-// Una riga per (sku, tipo). Spia: verde = tutto ok, giallo = da validare, rosso = manca (nessuna riga o senza documento).
-var DOC_TIPI = ['istruzioni', 'ce'], DOC_STATI = ['verde', 'giallo', 'rosso'];
+// Una riga per (sku, tipo). Spia: verde = tutto ok, azzurro = nuovo da rivedere, giallo = da validare, rosso = manca (nessuna riga o senza documento).
+var DOC_TIPI = ['istruzioni', 'ce'], DOC_STATI = ['verde', 'azzurro', 'giallo', 'rosso'];
 function rDocumenti_(m, q, body, user) {
   if (m === 'GET') return readAll_('Documenti').map(strip_);
   return withLock_(function () {
