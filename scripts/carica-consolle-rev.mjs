@@ -21,7 +21,7 @@ const descr = sku => pulito(prod[sku]?.desc || prod[sku]?.name || (sku === 'SC80
 
 // 1) manuali: l'ultima revisione per (codice, lingua) tra le cartelle MANUALI_rev3..6
 const man = {};
-for (const d of ['MANUALI_rev3', 'MANUALI_rev4', 'MANUALI_rev5', 'MANUALI_rev6']) {
+for (const d of ['MANUALI_rev3', 'MANUALI_rev4', 'MANUALI_rev5', 'MANUALI_rev6', 'MANUALI_rev10']) {
   const dir = join(DESK, d, 'IMPORT'); if (!existsSync(dir)) continue;
   for (const f of readdirSync(dir)) {
     const m = f.match(/^(.+?)_manuale_(\w\w)_rev(\d+)_/); if (!m) continue;
