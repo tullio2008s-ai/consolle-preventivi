@@ -77,6 +77,7 @@ async function savePw() {
 
 // ─────────── AVVIO ───────────
 window.onload = async () => {
+  aggiornaFoglietto();
   fetch('assets/logo.png').then(r => r.blob()).then(b => new Promise(res => {
     const fr = new FileReader(); fr.onload = () => res(fr.result); fr.readAsDataURL(b);
   })).then(d => LOGO = d).catch(() => {});
@@ -204,13 +205,46 @@ async function validaDoc(sku, tipo) {
   catch (e) { fail(e); }
 }
 // scarica un documento: file su Drive (passa dal backend, serve il login) oppure indirizzo diretto
-async function scaricaDoc(x) {
+// ── Foglietto: le istruzioni (PDF) si scaricano impaginate a libretto, A5 su un foglio A4 orizzontale fronte/retro ──
+let FOGLIETTO = localStorage.getItem('foglietto') === '1';
+function aggiornaFoglietto() {
+  const b = $('tb-foglietto'); if (!b) return;
+  b.classList.toggle('on', FOGLIETTO); b.textContent = '📖 Foglietto: ' + (FOGLIETTO ? 'SÌ' : 'NO');
+}
+function toggleFoglietto() {
+  FOGLIETTO = !FOGLIETTO; localStorage.setItem('foglietto', FOGLIETTO ? '1' : '0'); aggiornaFoglietto();
+  showMsg(FOGLIETTO ? 'Foglietto ATTIVO: cliccando la spia delle Istruzioni scarichi il libretto da piegare (stampa A4 fronte/retro, capovolgi sul lato lungo)' : 'Foglietto disattivato: le istruzioni si scaricano a pagine intere');
+}
+// pagine in ordine "da libretto": con 4 pagine → fronte [4|1], retro [2|3] (retro ruotato di 180° perché la stampante capovolge sul lato lungo)
+async function creaFoglietto(u8) {
+  const { PDFDocument, degrees } = PDFLib, src = await PDFDocument.load(u8, { ignoreEncryption: true }), n = src.getPageCount();
+  const tot = Math.ceil(n / 4) * 4, out = await PDFDocument.create(), W = 841.89, H = 595.28;
+  const emb = await out.embedPdf(src, [...Array(n).keys()]);
+  const metti = (pg, i, pos) => {
+    if (i >= n) return; const e = emb[i], s = Math.min((W / 2) / e.width, H / e.height), w = e.width * s, h = e.height * s;
+    pg.drawPage(e, { x: pos * W / 2 + (W / 2 - w) / 2, y: (H - h) / 2, width: w, height: h });
+  };
+  for (let s = 0; s < tot / 4; s++) {
+    const f = out.addPage([W, H]); metti(f, tot - 1 - 2 * s, 0); metti(f, 2 * s, 1);
+    const r = out.addPage([W, H]); metti(r, 2 * s + 1, 0); metti(r, tot - 2 - 2 * s, 1); r.setRotation(degrees(180));
+  }
+  return { bytes: await out.save(), pagine: n, fogli: tot / 4 };
+}
+async function scaricaDoc(x, tipo) {
   if (x.url && !x.file_id) return void window.open(x.url, '_blank', 'noopener');
   showMsg('Scarico il documento…');
   try {
     const r = await api('documento?id=' + encodeURIComponent(x.file_id));
-    const bin = atob(r.base64), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
-    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([u8], { type: r.mime })); a.download = r.nome; document.body.appendChild(a); a.click();
+    let bin = atob(r.base64), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+    let nome = r.nome, mime = r.mime;
+    if (FOGLIETTO && tipo === 'istruzioni') {
+      if (!/pdf/i.test(r.mime || '') && !/\.pdf$/i.test(r.nome || '')) showMsg('Il foglietto si crea solo dai PDF: scarico il file com’è', 'warn');
+      else {
+        const f = await creaFoglietto(u8); u8 = f.bytes; mime = 'application/pdf'; nome = (r.nome || 'istruzioni.pdf').replace(/\.pdf$/i, '') + '_FOGLIETTO.pdf';
+        showMsg(`Foglietto pronto: ${f.pagine} pagine su ${f.fogli} foglio/i A4. Stampa fronte/retro (capovolgi sul lato lungo) e piega a metà`);
+      }
+    }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([u8], { type: mime })); a.download = nome; document.body.appendChild(a); a.click();
     setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
   } catch (e) { fail(e); }
 }
@@ -219,9 +253,9 @@ function apriDoc(sku, tipo, el) {
   const st = docStato(sku, tipo), l = docFiles(sku, tipo);
   if (st === 'rosso') return showMsg('Manca il documento: non è ancora stato preparato', 'warn');
   if (!l.length) return showMsg('Il documento è stato abbinato ma il file non è ancora caricato', 'warn');
-  if (l.length === 1) return void scaricaDoc(l[0][1]);
+  if (l.length === 1) return void scaricaDoc(l[0][1], tipo);
   const m = document.createElement('div'); m.className = 'docmenu';
-  l.forEach(([k, x]) => { const a = document.createElement('a'); a.href = '#'; a.textContent = k + (x.nome ? ' — ' + x.nome : ''); a.onclick = ev => { ev.preventDefault(); scaricaDoc(x); }; m.appendChild(a); });
+  l.forEach(([k, x]) => { const a = document.createElement('a'); a.href = '#'; a.textContent = k + (x.nome ? ' — ' + x.nome : ''); a.onclick = ev => { ev.preventDefault(); scaricaDoc(x, tipo); }; m.appendChild(a); });
   const r = el.getBoundingClientRect(); m.style.left = (r.left + scrollX) + 'px'; m.style.top = (r.bottom + scrollY + 4) + 'px';
   document.body.appendChild(m); setTimeout(() => document.addEventListener('click', () => m.remove(), { once: true }), 0);
 }

@@ -8,6 +8,7 @@
 <link rel="icon" href="assets/logo.png">
 <link rel="stylesheet" href="css/style.css?v=20261104">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 </head>
 <body>
@@ -47,6 +48,7 @@
       <button class="tb" data-t="clienti" onclick="showTab('clienti')">👥 Clienti</button>
       <button class="tb" data-t="prodotti" onclick="showTab('prodotti')">📦 Prodotti</button>
       <button class="tb" data-t="brochure" onclick="showTab('brochure')">🗂 Brochure</button>
+      <button class="tb" id="tb-foglietto" onclick="toggleFoglietto()" title="Se attivo, le Istruzioni si scaricano a libretto: 4 pagine A5 su un foglio A4 fronte/retro, da piegare a metà">📖 Foglietto: NO</button>
     </div>
     <div class="user-box"><span id="user-name"></span><span id="auth-btns" style="display:none;gap:6px"><button class="tb" onclick="openPw()">🔑 Password</button><button class="save-btn" onclick="doLogout()">Esci</button></span></div>
   </div>
@@ -262,6 +264,6 @@
 </div>
 
 <script src="config.js"></script>
-<script src="js/app.js?v=20261118a"></script>
+<script src="js/app.js?v=20261214a"></script>
 </body>
 </html>
